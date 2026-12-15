@@ -12,7 +12,7 @@ export class ApiError extends Error {
 }
 
 const NETWORK_MESSAGE =
-  'Could not reach the Rainy Days API. Make sure the backend is running, then try again.';
+  'Could not reach the Rainy Days API. Check your internet connection, then try again.';
 
 const TIMEOUT_MESSAGE = 'The request took too long to respond. Please try again.';
 
@@ -27,18 +27,17 @@ const readBody = async (response) => {
   }
 };
 
-const messageFor = (body, response) => {
-  if (isObject(body) && body.message) {
-    return Array.isArray(body.message) ? body.message.join(' ') : body.message;
+// The Noroff API answers 400 for a malformed product id and 404 for an unknown one.
+// To the shopper both mean the same thing, so they share one friendly message.
+const messageFor = (response) => {
+  if (response.status === 400 || response.status === 404) {
+    return 'We could not find what you were looking for.';
   }
-
-  if (response.status === 404) return 'We could not find what you were looking for.';
-  if (response.status === 400) return 'That request was not valid. Please check the details and try again.';
 
   return `Something went wrong (${response.status}). Please try again.`;
 };
 
-export const request = async (endpoint, { method = 'GET', body, validate, headers } = {}) => {
+export const get = async (endpoint, { validate } = {}) => {
   if (!isNonEmptyString(endpoint)) {
     throw new ValidationError('endpoint must be a non-empty string', { field: 'endpoint' });
   }
@@ -48,22 +47,20 @@ export const request = async (endpoint, { method = 'GET', body, validate, header
   const url = toAbsoluteUrl(endpoint);
 
   try {
-    const response = await fetch(url, {
-      method,
-      signal: controller.signal,
-      headers: { 'Content-Type': 'application/json', ...headers },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    });
+    const response = await fetch(url, { signal: controller.signal });
 
     const payload = await readBody(response);
 
     if (!response.ok) {
-      throw new ApiError(messageFor(payload, response), response.status, payload);
+      throw new ApiError(messageFor(response), response.status, payload);
     }
 
-    if (isFunction(validate)) return validate(payload);
+    // Every Noroff API response wraps the result in a data property
+    const data = isObject(payload) ? payload.data : undefined;
 
-    return payload;
+    if (isFunction(validate)) return validate(data);
+
+    return data;
   } catch (error) {
     if (error instanceof ApiError) throw error;
     if (error instanceof ValidationError) {
@@ -79,11 +76,3 @@ export const request = async (endpoint, { method = 'GET', body, validate, header
     clearTimeout(timeoutId);
   }
 };
-
-export const get = (endpoint, options = {}) => request(endpoint, { ...options, method: 'GET' });
-
-export const post = (endpoint, body, options = {}) =>
-  request(endpoint, { ...options, method: 'POST', body });
-
-export const put = (endpoint, body, options = {}) =>
-  request(endpoint, { ...options, method: 'PUT', body });

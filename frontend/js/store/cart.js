@@ -94,15 +94,6 @@ export const removeItem = (id) => {
 
 export const clearCart = () => write([]);
 
-export const toOrderPayload = (email) => ({
-  items: read().map((item) => ({
-    productId: item.productId,
-    quantity: item.quantity,
-    ...(item.size ? { size: item.size } : {}),
-  })),
-  ...(email ? { email } : {}),
-});
-
 export const subscribe = (listener) => {
   listeners.add(listener);
   listener(read());

@@ -1,5 +1,6 @@
 import '../main.js';
-import { getProducts, getTags } from '../api/products.js';
+import { getProducts } from '../api/products.js';
+import { collectTags } from '../lib/catalogue.js';
 import { productCard } from '../components/product-card.js';
 import { clear, el, qs, qsa } from '../lib/dom.js';
 import { showEmpty, withStatus } from '../lib/status.js';
@@ -71,7 +72,8 @@ const init = async () => {
   const filters = qs('[data-filters]');
 
   try {
-    const [products, tags] = await Promise.all([getProducts(), getTags()]);
+    const products = await getProducts();
+    const tags = collectTags(products);
     const colours = [...new Set(products.map((product) => product.baseColor))].sort();
 
     fillOptions(qs('[data-filter="baseColor"]'), colours);

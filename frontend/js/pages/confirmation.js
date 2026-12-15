@@ -1,9 +1,9 @@
 import '../main.js';
-import { getOrder } from '../api/orders.js';
 import { qs } from '../lib/dom.js';
 import { formatPrice } from '../lib/format.js';
 import { showError, withStatus } from '../lib/status.js';
 import { shippingFor } from '../store/cart.js';
+import { getOrder } from '../store/orders.js';
 import { LOCALE } from '../config.js';
 import { ORDER_ID_PARAM, currentParam } from '../routes.js';
 
