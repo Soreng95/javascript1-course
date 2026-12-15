@@ -6,6 +6,8 @@ export const REQUEST_TIMEOUT_MS = ENV.requestTimeoutMs;
 
 export const CART_STORAGE_KEY = 'rainy-days.cart.v1';
 
+export const ORDERS_STORAGE_KEY = 'rainy-days.orders.v1';
+
 export const LOCALE = 'en-US';
 
 export const CURRENCY = 'USD';

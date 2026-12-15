@@ -1,25 +1,15 @@
 # Rainy Days — Frontend
 
-Vanilla JavaScript storefront for the Rainy Days e-commerce project. The frontend talks to the
-NestJS backend in `../backend` as a plain REST API.
+Vanilla JavaScript storefront for the Rainy Days e-commerce project. Products are fetched from
+the [Noroff API](https://docs.noroff.dev/docs/v2/basic/rainy-days)
+(`https://v2.api.noroff.dev/rainy-days`).
+
+Live site: https://soreng95.github.io/javascript1-course/
 
 ## Running locally
 
-Two servers must be running.
-
-**1. API** (port 8080)
-
-```
-cd ../backend
-npm install
-npm run start:dev
-```
-
-Swagger UI: http://localhost:8080/api/docs
-
-**2. Frontend** (port 5500)
-
-Use the VS Code _Live Server_ extension, or:
+No install step and no backend — serve this folder with any static server, for example the
+VS Code _Live Server_ extension, or:
 
 ```
 python3 -m http.server 5500
@@ -27,8 +17,7 @@ python3 -m http.server 5500
 
 Open http://localhost:5500/index.html
 
-The API base URL lives in `js/config.js`. `CORS_ORIGIN` in `../backend/.env` already allows
-ports 5500, 5501, 3000 and 8000.
+The API base URL lives in `js/env.js`.
 
 ## JavaScript structure
 
@@ -40,17 +29,18 @@ js/
   main.js                Shared bootstrap, exposes window.RainyDays
   api/
     endpoints.js         Every API path in one place
-    http.js              request / get / post / put, timeouts, ApiError
+    http.js              get(), timeouts, ApiError
     schemas.js           Expected shape of every API response
-    products.js          getProducts(filters), getProduct(id), getTags()
-    orders.js            createOrder(payload), getOrder(id)
+    products.js          getProducts(filters), getProduct(id)
   lib/
+    catalogue.js         Filtering, sorting and tag list for the product list
     types.js             Runtime type guards, assertions, shape validation
     dom.js               qs, qsa, el, clear, onReady
     format.js            formatPrice
     status.js            showLoading, showError, showEmpty, withStatus
   store/
     cart.js              localStorage basket, totals, subscribe()
+    orders.js            createOrder(), getOrder() — orders kept in localStorage
   components/
     cart-badge.js        Live item count in the header
     product-card.js      One card in a product grid
@@ -68,8 +58,8 @@ js/
 ## Environments
 
 `js/env.js` picks the environment from the hostname: `localhost` and `127.0.0.1` resolve to
-`local`, anything else to `production`. Each environment carries its own API base URL, request
-timeout and debug flag.
+`local`, anything else to `production`. Both use the Noroff API; they differ in request timeout
+and debug flag.
 
 Override it without editing code by loading any page with `?env=production` or `?env=local`.
 The choice is remembered in `localStorage`, so you only pass it once. From the console:
@@ -79,8 +69,6 @@ RainyDays.env.setEnvironment("production");
 RainyDays.env.clearEnvironmentOverride();
 ```
 
-The production URL in `js/env.js` is a placeholder and must be updated once the API is deployed.
-
 ## Globals
 
 `main.js` runs on every page and exposes everything under `window.RainyDays`, so the modules are
@@ -88,10 +76,11 @@ reachable from any script and from the browser console:
 
 ```
 RainyDays.env        ENV, isLocal(), isProduction(), setEnvironment()
-RainyDays.http       request, get, post, put, ApiError
-RainyDays.endpoints  ENDPOINTS, toAbsoluteUrl(), withQuery()
-RainyDays.api        products, orders
+RainyDays.http       get, ApiError
+RainyDays.endpoints  ENDPOINTS, toAbsoluteUrl()
+RainyDays.api        products
 RainyDays.cart       the basket store
+RainyDays.orders     placed orders
 RainyDays.types      guards, assertions, shape validation
 RainyDays.format     price and amount formatting
 RainyDays.routes     internal page URLs
@@ -102,24 +91,19 @@ console debugging and for scripts that are not modules.
 
 ## HTTP
 
-`js/api/http.js` exports one function per verb. Each takes an endpoint from
-`js/api/endpoints.js`, never a hand-written URL.
+`js/api/http.js` exports `get()`. It takes an endpoint from `js/api/endpoints.js`, never a
+hand-written URL, and returns the `data` property that every Noroff API response is wrapped in.
 
 ```js
-import { ENDPOINTS, withQuery } from "../api/endpoints.js";
-import { get, post, put } from "../api/http.js";
+import { ENDPOINTS } from "../api/endpoints.js";
+import { get } from "../api/http.js";
 
-await get(withQuery(ENDPOINTS.products.list(), { gender: "Female" }));
-await post(ENDPOINTS.orders.create(), payload);
-await put(ENDPOINTS.products.detail(id), changes);
+const products = await get(ENDPOINTS.products.list());
 ```
 
-Blank, `null` and `undefined` query values are dropped automatically. Every call has a timeout,
-turns non-2xx responses into an `ApiError` carrying `status` and `body`, and converts network
-failures into a message safe to show a user.
-
-The backend currently has no `PUT` route, and its CORS allowlist is `GET, POST, OPTIONS`.
-`put()` is ready but will fail until a route is added on the server.
+Every call has a timeout, turns non-2xx responses into an `ApiError` carrying `status` and
+`body`, and converts network failures into a message safe to show a user. A malformed or unknown
+product id (400 or 404 from the API) is shown as "We could not find what you were looking for."
 
 ## Type checking
 
@@ -196,7 +180,6 @@ import {
   getItems,
   getCount,
   subscribe,
-  toOrderPayload,
 } from "../store/cart.js";
 
 addItem(product, { size: "M", quantity: 2 });
@@ -204,7 +187,14 @@ subscribe((items) => console.log(items.length));
 ```
 
 State lives in `localStorage` under `rainy-days.cart.v1`, survives navigation, and syncs across
-open tabs. `toOrderPayload(email)` produces the exact body `POST /api/orders` expects.
+open tabs.
+
+### Orders
+
+The Noroff API has no order endpoint, so `js/store/orders.js` keeps placed orders in
+`localStorage` under `rainy-days.orders.v1`. Checkout calls `createOrder(getItems(), email)`,
+clears the cart and redirects to `checkout/confirmation/?order=<id>`, where `getOrder(id)` reads
+the order back and validates its shape.
 
 ## DOM hooks
 
@@ -254,7 +244,9 @@ products/?gender=Male&baseColor=Black&sort=discountedPrice&order=asc
 The nav Search icon points at the products page, where a free-text `search` field sits beside the
 dropdowns. It is debounced and filters on title and description through the same query string.
 
-Colour and product options are read from the API at startup rather than written into the markup.
+The Noroff API has no query parameters for filtering, so the full list (twelve products) is
+fetched once and filtered and sorted in the browser by `js/lib/catalogue.js`. Colour and tag
+options are read from the products at startup rather than written into the markup.
 A category page sets `data-gender` on its grid; that preset is merged over the query string, so
 the category cannot be filtered away.
 
@@ -277,8 +269,7 @@ AI assistance was used in four places on this project:
 
 ## Known limitations
 
-- Orders are stored in memory by the API. Restarting the backend makes existing order ids
-  return 404.
-- The production API URL in `js/env.js` is a placeholder and must be updated before deploying.
+- Orders live in the browser's `localStorage`, so an order is only visible in the browser it was
+  placed in.
 - The specification table and the star rating on the product page are static design elements.
   The API carries no data for them.

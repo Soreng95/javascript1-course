@@ -1,9 +1,9 @@
 import '../main.js';
-import { createOrder } from '../api/orders.js';
 import { initCartView } from '../components/cart-view.js';
 import { renderSuggestions } from '../components/suggestions.js';
 import { qs } from '../lib/dom.js';
-import { clearCart, isEmpty, toOrderPayload } from '../store/cart.js';
+import { clearCart, getItems, isEmpty } from '../store/cart.js';
+import { createOrder } from '../store/orders.js';
 import { routes } from '../routes.js';
 
 const form = qs('[data-checkout-form]');
@@ -15,7 +15,7 @@ const say = (message, isError = false) => {
   feedback.classList.toggle('checkout-feedback--error', isError);
 };
 
-const submit = async (event) => {
+const submit = (event) => {
   event.preventDefault();
 
   if (isEmpty()) {
@@ -29,7 +29,7 @@ const submit = async (event) => {
   say('Placing your order...');
 
   try {
-    const order = await createOrder(toOrderPayload(form.elements.email.value));
+    const order = createOrder(getItems(), form.elements.email.value);
     clearCart();
     window.location.href = routes.confirmation(order.id);
   } catch (error) {

@@ -10,13 +10,13 @@ const OVERRIDE_KEY = 'rainy-days.env';
 const SETTINGS = {
   [ENVIRONMENTS.LOCAL]: {
     name: ENVIRONMENTS.LOCAL,
-    apiBaseUrl: 'http://localhost:8080/api',
+    apiBaseUrl: 'https://v2.api.noroff.dev',
     requestTimeoutMs: 10000,
     debug: true,
   },
   [ENVIRONMENTS.PRODUCTION]: {
     name: ENVIRONMENTS.PRODUCTION,
-    apiBaseUrl: 'http://localhost:8080/api',
+    apiBaseUrl: 'https://v2.api.noroff.dev',
     requestTimeoutMs: 20000,
     debug: false,
   },
