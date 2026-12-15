@@ -1,31 +1,66 @@
 # JavaScript 1 — Rainy Days
 
-Course assignment for JavaScript 1: a vanilla JavaScript storefront for the Rainy Days
-e-commerce project, built without frameworks. Products are fetched from
-the [Noroff API](https://docs.noroff.dev/docs/v2/basic/rainy-days)
-(`https://v2.api.noroff.dev/rainy-days`).
+![Rainy Days product list with filters](assets/readme/screenshot.jpg)
+
+An online shop for Rainy Days, a fictional brand of outdoor jackets, built with vanilla
+JavaScript and the [Noroff API](https://docs.noroff.dev/docs/v2/basic/rainy-days).
 
 Live site: https://soreng95.github.io/javascript1-course/
 
-## Running locally
+## Description
 
-No install step and no backend — serve the repository root with any static server, for example the
-VS Code _Live Server_ extension, or:
+This is my JavaScript 1 course assignment from the first year of Front-end Development at
+Noroff. The products are fetched from `https://v2.api.noroff.dev/rainy-days` and rendered with
+plain JavaScript modules, without frameworks or libraries.
 
-```
+- Product list with filtering by gender, colour and product type, free-text search and sorting,
+  all kept in the URL so a filtered view can be shared
+- Product page with size selection, quantity and related products
+- Cart stored in `localStorage`, with quantities, totals and free shipping over a threshold
+- Checkout that saves the order and shows an order confirmation
+- Loading spinners, clear error messages and a "Try again" button whenever data is fetched
+
+### Improvements since submission
+
+- The products now come from the Noroff API, as the brief required, instead of a local backend
+  I had built myself. Filtering and sorting moved into the browser, and orders are stored in
+  `localStorage` because the API has no order endpoint.
+- The site is deployed to GitHub Pages, so it works without running anything locally.
+
+## Built With
+
+- HTML
+- CSS
+- JavaScript (ES modules)
+- [Noroff API v2](https://docs.noroff.dev/docs/v2/basic/rainy-days)
+
+## Getting Started
+
+### Installing
+
+1. Clone the repo:
+
+   ```bash
+   git clone https://github.com/Soreng95/javascript1-course.git
+   ```
+
+2. There are no dependencies to install.
+
+### Running
+
+Serve the repository root with any static server, for example the Live Server extension in
+VS Code, or:
+
+```bash
 python3 -m http.server 5500
 ```
 
-Open http://localhost:5500/index.html
+Then open http://localhost:5500/index.html. GitHub Pages publishes the `main` branch from the
+repository root, so every push to `main` is live within a minute.
 
-The API base URL lives in `js/env.js`.
+## Technical documentation
 
-## Deployment
-
-GitHub Pages publishes the `main` branch from the repository root, so every push to `main` is
-live within a minute. There is no build step.
-
-## JavaScript structure
+### JavaScript structure
 
 ```
 js/
@@ -61,7 +96,7 @@ js/
     confirmation.js      Order receipt
 ```
 
-## Environments
+### Environments
 
 `js/env.js` picks the environment from the hostname: `localhost` and `127.0.0.1` resolve to
 `local`, anything else to `production`. Both use the Noroff API; they differ in request timeout
@@ -75,7 +110,7 @@ RainyDays.env.setEnvironment("production");
 RainyDays.env.clearEnvironmentOverride();
 ```
 
-## Globals
+### Globals
 
 `main.js` runs on every page and exposes everything under `window.RainyDays`, so the modules are
 reachable from any script and from the browser console:
@@ -95,7 +130,7 @@ RainyDays.routes     internal page URLs
 Inside your own modules prefer a normal `import` over the global; the namespace exists for
 console debugging and for scripts that are not modules.
 
-## HTTP
+### HTTP
 
 `js/api/http.js` exports `get()`. It takes an endpoint from `js/api/endpoints.js`, never a
 hand-written URL, and returns the `data` property that every Noroff API response is wrapped in.
@@ -111,7 +146,7 @@ Every call has a timeout, turns non-2xx responses into an `ApiError` carrying `s
 `body`, and converts network failures into a message safe to show a user. A malformed or unknown
 product id (400 or 404 from the API) is shown as "We could not find what you were looking for."
 
-## Type checking
+### Type checking
 
 `js/lib/types.js` replaces the compile-time safety TypeScript would give.
 
@@ -150,7 +185,7 @@ validateShape(value, SHAPE, "orderLine");
 without a price, or a string where a number belongs, the call rejects with an `ApiError` instead
 of leaking bad data into the page.
 
-### Loading and error states
+#### Loading and error states
 
 `withStatus` wraps any async call and renders the spinner, then either clears it or shows an
 error with a retry button:
@@ -178,7 +213,7 @@ const load = async () => {
 load();
 ```
 
-### Cart
+#### Cart
 
 ```js
 import {
@@ -195,14 +230,14 @@ subscribe((items) => console.log(items.length));
 State lives in `localStorage` under `rainy-days.cart.v1`, survives navigation, and syncs across
 open tabs.
 
-### Orders
+#### Orders
 
 The Noroff API has no order endpoint, so `js/store/orders.js` keeps placed orders in
 `localStorage` under `rainy-days.orders.v1`. Checkout calls `createOrder(getItems(), email)`,
 clears the cart and redirects to `checkout/confirmation/?order=<id>`, where `getOrder(id)` reads
 the order back and validates its shape.
 
-## DOM hooks
+### DOM hooks
 
 Render targets are marked with data attributes so the markup and the JavaScript stay decoupled.
 
@@ -217,14 +252,14 @@ Render targets are marked with data attributes so the markup and the JavaScript 
 | `checkout/confirmation/index.html` | `data-order-id`, `data-order-shipping`, `data-order-total`                                         |
 | every page                         | `data-cart-link`                                                                                   |
 
-## Adding a page module
+### Adding a page module
 
 1. Create `js/pages/<page>.js`.
 2. Import `../main.js` first so the shared bootstrap runs.
 3. Point the page at it: `<script type="module" src="../js/pages/<page>.js"></script>`,
    replacing the existing `main.js` tag.
 
-## Pages
+### Pages
 
 | Page                                 | Module                                             |
 | ------------------------------------ | -------------------------------------------------- |
@@ -238,7 +273,7 @@ Render targets are marked with data attributes so the markup and the JavaScript 
 | `checkout/confirmation/index.html`   | `js/pages/confirmation.js`, reads `?order=`        |
 | `terms/`, `privacy/`, `coming-soon/` | static, `js/main.js` only                          |
 
-## Filtering
+### Filtering
 
 The products page keeps its filters in the query string, so a filtered view can be shared and
 survives a reload:
@@ -258,7 +293,7 @@ the category cannot be filtered away.
 
 ## Use of AI
 
-AI assistance was used in four places on this project:
+AI assistance was used in three places on this project:
 
 - **Terms & Conditions and Privacy Policy** — the body text on `terms/index.html` and
   `privacy/index.html` was generated by an AI language model. Both pages carry a visible note
@@ -267,11 +302,6 @@ AI assistance was used in four places on this project:
 - **`js/lib/dom.js`** — AI was used to explain how the DOM APIs fit together and to produce the
   first version of the `el` element factory. The code was reviewed line by line before it was
   kept.
-- **Backend** — the architecture is my own design. I specified the logic, the structure and the
-  schemas (matching the Noroff API docs), and AI wrote the implementation from that
-  specification.
-
-
 
 ## Known limitations
 
@@ -279,3 +309,14 @@ AI assistance was used in four places on this project:
   placed in.
 - The specification table and the star rating on the product page are static design elements.
   The API carries no data for them.
+
+## Contributing
+
+This is a personal course project, so I am not looking for contributions. Feedback is welcome
+as an issue in this repository.
+
+## Contact
+
+[My GitHub profile](https://github.com/Soreng95)
+
+[My LinkedIn page](https://www.linkedin.com/in/emilsoreng/)
